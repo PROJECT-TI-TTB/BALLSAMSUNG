@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบกรอกยอดขายรายวัน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">ยอดขายรายวัน</p>
+      <h1>SPS - TG - LOTUS KAMTIENG</h1>
+    </div>
+    <label class="month-picker">
+      <span>เดือน</span>
+      <input type="month" id="month" aria-label="เลือกเดือนที่ต้องการดูสรุป">
+    </label>
+  </header>
+
+  <main class="app-main">
+    <section class="goal-strip" aria-label="เป้าหมายประจำเดือน">
+      <div class="goal-item">
+        <span class="goal-label">เป้าประจำเดือน</span>
+        <strong id="strip-total-value">ยังไม่ได้ตั้งเป้า</strong>
+        <span class="goal-note" id="strip-total-progress"></span>
+      </div>
+      <div class="goal-item">
+        <span class="goal-label">เป้า A Series</span>
+        <strong id="strip-a-value">ยังไม่ได้ตั้งเป้า</strong>
+        <span class="goal-note" id="strip-a-progress"></span>
+      </div>
+    </section>
+
+    <nav class="tabs" id="tabs" aria-label="เลือกหน้า">
+      <button type="button" class="tab" data-view-btn="entry" aria-selected="true">ยอดรายวัน</button>
+      <button type="button" class="tab" data-view-btn="summary" aria-selected="false">สรุปประจำเดือน</button>
+      <button type="button" class="tab" data-view-btn="target" aria-selected="false">Target</button>
+    </nav>
+
+    <!-- หน้า 1: กรอกยอดและดูรายการของวัน -->
+    <section class="view layout" data-view="entry">
+      <!-- ฝั่งซ้าย: ฟอร์มกรอกยอด -->
+      <section class="card entry" aria-labelledby="entry-title">
+        <h2 id="entry-title">กรอกยอดขาย</h2>
+        <form id="sale-form" novalidate>
+          <div class="field">
+            <label for="sale-date">วันที่ขาย (ใช้กับทุกรายการด้านล่าง)</label>
+            <input type="date" id="sale-date" required>
+          </div>
+          <div class="line-list" id="lines"></div>
+          <div class="entry-actions">
+            <button type="button" class="btn-ghost" id="add-line">+ เพิ่มรุ่น</button>
+            <button type="button" class="btn-ghost" id="clear-lines">ล้างทั้งหมด</button>
+          </div>
+          <dl class="preview" aria-live="polite">
+            <div>
+              <dt>จำนวนเครื่อง</dt>
+              <dd id="batch-units">0</dd>
+            </div>
+            <div>
+              <dt>ยอดขายรวม</dt>
+              <dd id="batch-sales">฿0</dd>
+            </div>
+          </dl>
+          <p class="muted batch-count"><span id="batch-count">0</span> รายการที่พร้อมบันทึก</p>
+          <p class="message" id="form-message" role="alert" hidden></p>
+          <button type="submit" class="btn-primary" id="submit-btn">บันทึกรายการ</button>
+        </form>
+      </section>
+
+      <!-- ฝั่งขวา: รายการของวันที่เลือก -->
+      <section class="card day-list" aria-labelledby="day-title">
+        <div class="card-head">
+          <h2 id="day-title">รายการวันที่เลือก</h2>
+          <p class="muted" id="day-total"></p>
+        </div>
+        <ul class="entries" id="entries"></ul>
+        <p class="empty" id="day-empty">ยังไม่มีรายการในวันนี้</p>
+      </section>
+    </section>
+
+    <!-- หน้า 2: สรุปยอดทั้งเดือน เทียบเป้า และตารางรายวัน/รายรุ่น -->
+    <section class="view summary" data-view="summary" hidden>
+      <div aria-labelledby="summary-title">
+        <div class="section-head">
+          <h2 id="summary-title">สรุปยอดทั้งเดือน</h2>
+          <p class="muted" id="capacity-note"></p>
+        </div>
+        <div class="kpis">
+          <div class="kpi">
+            <span>จำนวนเครื่อง</span><strong id="kpi-units">0</strong>
+          </div>
+          <div class="kpi">
+            <span>ยอดขายรวม</span><strong id="kpi-sales">฿0</strong>
+          </div>
+          <div class="kpi commission">
+            <span>ค่าคอมรวมทั้งเดือน</span><strong id="kpi-comm">฿0</strong>
+          </div>
+          <div class="kpi">
+            <span>จำนวนรายการ</span><strong id="kpi-entries">0</strong>
+          </div>
+        </div>
+        <div class="month-total" aria-label="ยอดรวมทั้งเดือน">
+          <div class="label">
+            <strong id="total-month-label">ยอดรวมทั้งเดือน</strong>รวมทุกวันและทุกรุ่นในเดือนที่เลือก
+          </div>
+          <div class="figure">
+            <span>จำนวนเครื่อง</span><strong id="total-units">0</strong>
+          </div>
+          <div class="figure">
+            <span>ยอดขายรวม</span><strong id="total-sales">฿0</strong>
+          </div>
+          <div class="figure comm">
+            <span>ค่าคอมรวม</span><strong id="total-comm">฿0</strong>
+          </div>
+        </div>
+        <div class="card progress-card">
+          <h3>ความคืบหน้าเทียบเป้า</h3>
+          <div class="progress" id="progress"></div>
+        </div>
+        <div class="tables">
+          <div class="card">
+            <h3>แยกตามรุ่น</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>รุ่น</th>
+                    <th class="num">จำนวน</th>
+                    <th class="num">ยอดขาย</th>
+                    <th class="num">ค่าคอม</th>
+                  </tr>
+                </thead>
+                <tbody id="by-model"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <h3>ยอดสรุปรายวัน</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>วันที่</th>
+                    <th class="num">จำนวนเครื่อง</th>
+                    <th class="num">ยอดขายรวม</th>
+                  </tr>
+                </thead>
+                <tbody id="by-day"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- หน้า 3: ตั้งเป้าประจำเดือน -->
+    <section class="view target-view" data-view="target" hidden>
+      <p class="muted target-intro">ตั้งเป้าของ <strong id="target-month-label"></strong> ค่าที่ตั้งไว้จะขึ้นใต้หัวข้อของแต่ละเป้า</p>
+      <div class="target-grid">
+        <article class="card target-card" aria-labelledby="target-total-title">
+          <h2 id="target-total-title">เป้าประจำเดือน</h2>
+          <p class="target-value" id="target-total-value">ยังไม่ได้ตั้งเป้า</p>
+          <p class="muted" id="target-total-progress"></p>
+          <form id="target-total-form" class="target-form" novalidate>
+            <label for="target-total">ตั้งเป้าเป็นบาท</label>
+            <div class="target-input-row">
+              <input type="number" id="target-total" min="0" step="1" inputmode="numeric" placeholder="เช่น 500000">
+              <button type="submit" class="btn-primary" id="target-total-btn">บันทึก</button>
+            </div>
+            <p class="message" id="target-total-message" role="alert" hidden></p>
+          </form>
+        </article>
+
+        <article class="card target-card" aria-labelledby="target-a-title">
+          <h2 id="target-a-title">เป้า A Series</h2>
+          <p class="target-value" id="target-a-value">ยังไม่ได้ตั้งเป้า</p>
+          <p class="muted" id="target-a-progress"></p>
+          <form id="target-a-form" class="target-form" novalidate>
+            <label for="target-a">ตั้งเป้าเป็นจำนวนเครื่อง</label>
+            <div class="target-input-row">
+              <input type="number" id="target-a" min="0" step="1" inputmode="numeric" placeholder="เช่น 72">
+              <button type="submit" class="btn-primary" id="target-a-btn">บันทึก</button>
+            </div>
+            <p class="message" id="target-a-message" role="alert" hidden></p>
+          </form>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="products.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
